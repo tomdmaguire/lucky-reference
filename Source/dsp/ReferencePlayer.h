@@ -20,6 +20,8 @@ public:
         ReferenceTrackPtr track;
         juce::Range<juce::int64> loop;
         float loudness = -std::numeric_limits<float>::infinity();
+        /** Sample peak of the loop in dBFS. */
+        float peakDb = -std::numeric_limits<float>::infinity();
         /** Counts up with every setSource, so a new source is told apart even at a reused address. */
         juce::uint64 serial = 0;
     };

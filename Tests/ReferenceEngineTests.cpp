@@ -258,6 +258,22 @@ public:
             looped.run (loud);
             expect (looped.engine.getMixLoudness() < -20.5f, "loudness " + juce::String (looped.engine.getMixLoudness()));
         }
+
+        beginTest ("A matched reference never peaks above -1 dBFS");
+        {
+            auto peaky = test::sine (-30.0f, 10.0, rate);
+            for (int i = static_cast<int> (0.25 * rate); i < peaky.getNumSamples(); i += static_cast<int> (0.5 * rate))
+                for (int ch = 0; ch < 2; ++ch)
+                    peaky.setSample (ch, i, 0.9f);
+            Harness harness;
+            harness.engine.setSlot (0, track (peaky), {});
+            harness.controls = { true, 0, true };
+            const auto output = harness.run (test::sine (-10.0f, 6.0, rate));
+            expectWithinAbsoluteError (harness.engine.getMatchHeadroomDb (0), ReferenceEngine::peakCeilingDb - juce::Decibels::gainToDecibels (0.9f), 0.01f);
+            const auto skip = static_cast<int> (0.1 * rate);
+            const auto peak = output.getMagnitude (skip, output.getNumSamples() - skip);
+            expectLessThan (juce::Decibels::gainToDecibels (peak), ReferenceEngine::peakCeilingDb + 0.05f);
+        }
     }
 };
 

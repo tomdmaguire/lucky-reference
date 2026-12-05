@@ -172,6 +172,16 @@ public:
             expectWithinAbsoluteError (track.getLoudness ({}), LoudnessMeter::measure (quietThenLoud, 0, quietThenLoud.getNumSamples(), 48000.0), 0.05f);
         }
 
+        beginTest ("Loop peak measures only the loop");
+        {
+            const auto quietThenLoud = test::concatenate (test::sine (-30.0f, 10.0, 48000.0), test::sine (-15.0f, 10.0, 48000.0));
+            const ReferenceTrack track ({}, quietThenLoud, 48000.0);
+            expectWithinAbsoluteError (track.getPeakDb ({ 0.0, 10.0 }), -30.0f, 0.05f);
+            expectWithinAbsoluteError (track.getPeakDb ({}), -15.0f, 0.05f);
+            const ReferenceTrack silent ({}, test::sine (-300.0f, 3.0, 48000.0), 48000.0);
+            expect (! std::isfinite (silent.getPeakDb ({})));
+        }
+
         beginTest ("The loudest section is found for the first loop");
         {
             const auto song = test::concatenate (test::concatenate (test::sine (-30.0f, 20.0, 48000.0), test::sine (-12.0f, 16.0, 48000.0)),

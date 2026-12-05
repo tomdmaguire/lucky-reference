@@ -365,7 +365,12 @@ void LuckyReferenceView::paintReadout (juce::Graphics& g, juce::Rectangle<float>
         levels = "Mix " + signedDb (mix, "LUFS") + "  " + middleDot + "  Ref " + signedDb (reference, "LUFS");
         difference = std::abs (rounded) < 0.1f ? "Same loudness as " + refName
                                                : "Your mix is " + juce::String (std::abs (rounded), 1) + (rounded < 0.0f ? " dB quieter" : " dB louder");
-        if (matching && std::abs (mix - reference) > ReferenceEngine::maximumGainDb)
+        const auto fullMatch = juce::jlimit (-ReferenceEngine::maximumGainDb, ReferenceEngine::maximumGainDb, mix - reference);
+        const auto heldBackDb = fullMatch - std::min (fullMatch, engine.getMatchHeadroomDb (selectedSlot));
+        if (matching && heldBackDb >= 0.1f)
+            helper = refName + " plays " + juce::String (heldBackDb, 1) + " dB under the match so its peaks stay below "
+                     + signedDb (ReferenceEngine::peakCeilingDb, "dBFS");
+        else if (matching && std::abs (mix - reference) > ReferenceEngine::maximumGainDb)
             helper = "Too far apart to match fully (" + juce::String (juce::roundToInt (ReferenceEngine::maximumGainDb)) + " dB max)";
         else if (matching)
             helper = "Compared with " + refName + "'s original loudness";

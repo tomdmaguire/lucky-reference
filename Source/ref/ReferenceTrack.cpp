@@ -106,6 +106,13 @@ float ReferenceTrack::getLoudness (const LoopRegion& loop) const
     return LoudnessMeter::integratedFromSlices (slices.data() + first, std::max (0, last - first));
 }
 
+float ReferenceTrack::getPeakDb (const LoopRegion& loop) const
+{
+    const auto range = loop.resolve (getLength(), rate);
+    const auto peak = audio.getMagnitude (static_cast<int> (range.getStart()), static_cast<int> (range.getLength()));
+    return peak > 0.0f ? juce::Decibels::gainToDecibels (peak, -std::numeric_limits<float>::infinity()) : -std::numeric_limits<float>::infinity();
+}
+
 float ReferenceTrack::getFastLoudness (juce::int64 position) const
 {
     const auto sliceLength = std::max<juce::int64> (1, juce::roundToInt (rate * LoudnessMeter::fastSliceSeconds));

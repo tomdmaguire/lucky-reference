@@ -11,6 +11,7 @@ void ReferencePlayer::setSource (ReferenceTrackPtr track, const LoopRegion& loop
     {
         next->loop = loop.resolve (track->getLength(), track->getSampleRate());
         next->loudness = track->getLoudness (loop);
+        next->peakDb = track->getPeakDb (loop);
     }
     next->track = std::move (track);
     sources.publish (std::move (next));
