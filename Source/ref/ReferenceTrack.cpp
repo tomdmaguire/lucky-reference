@@ -1,6 +1,6 @@
 #include "ReferenceTrack.h"
 #include "FileFormat.h"
-#include "Resampler.h"
+#include <lucky_dsp/lucky_dsp.h>
 #include <limits>
 #include "dsp/LoudnessMeter.h"
 
