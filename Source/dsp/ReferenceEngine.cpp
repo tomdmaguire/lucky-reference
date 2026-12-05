@@ -16,6 +16,9 @@ void ReferenceEngine::prepare (double rate, int maximumBlockSize)
     lastMeasuredSeconds = 0.0;
     mixLoudness.store (silentLufs);
     scratch.setSize (2, std::max (1, maximumBlockSize), false, false, true);
+    swapStep = static_cast<float> (1.0 / (swapFadeSeconds * rate));
+    swapGains.fill (1.0f);
+    swapping.fill (false);
 
     mixFader.level.reset (rate, sourceFadeSeconds);
     mixFader.level.setCurrentAndTargetValue (1.0f);
@@ -76,6 +79,8 @@ void ReferenceEngine::followTransport (const Transport& transport, int numSample
     {
         for (auto& player : players)
             player.restart();
+        for (auto& ready : readiness)
+            ready.setCurrentAndTargetValue (0.0f);
         mixMeter.reset();
         lastMeasuredSeconds = 0.0;
     }
@@ -149,7 +154,17 @@ void ReferenceEngine::process (juce::AudioBuffer<float>& buffer, const Controls&
 
     std::array<const ReferencePlayer::Source*, numSlots> sources {};
     for (size_t slot = 0; slot < numSlots; ++slot)
-        sources[slot] = players[slot].beginBlock();
+    {
+        const auto pending = players[slot].hasPendingChange();
+        const auto audible = transport.isPlaying && ! referenceFaders[slot].isSilent();
+        swapping[slot] = pending && audible && swapGains[slot] > 0.0f;
+        sources[slot] = players[slot].beginBlock (! swapping[slot]);
+        if (pending && ! swapping[slot])
+        {
+            swapGains[slot] = 1.0f;
+            readiness[slot].setCurrentAndTargetValue (0.0f);
+        }
+    }
 
     followTransport (transport, n);
     if (transport.isPlaying)
@@ -223,7 +238,9 @@ void ReferenceEngine::process (juce::AudioBuffer<float>& buffer, const Controls&
             players[slot].render (refLeft, refRight, chunk);
             for (int i = 0; i < chunk; ++i)
             {
-                const auto amplitude = fader.next() * ready.getNextValue() * juce::Decibels::decibelsToGain (gain.getNextValue());
+                const auto amplitude = fader.next() * ready.getNextValue() * swapGains[slot] * juce::Decibels::decibelsToGain (gain.getNextValue());
+                if (swapping[slot])
+                    swapGains[slot] = std::max (0.0f, swapGains[slot] - swapStep);
                 left[offset + i] += refLeft[i] * amplitude;
                 right[offset + i] += refRight[i] * amplitude;
             }

@@ -35,8 +35,12 @@ public:
     /** Message thread: frees sources the audio thread no longer uses. */
     void collectGarbage() { sources.collectGarbage(); }
 
-    /** Audio thread: picks up a new source or seek; call once at the start of each block. */
-    const Source* beginBlock() noexcept;
+    /** Audio thread: true while a new source or a seek waits to be picked up. */
+    bool hasPendingChange() const noexcept { return sources.hasPending() || seekRequest.load() >= 0.0; }
+
+    /** Audio thread: call once at the start of each block. Picks up a new source or seek when applyChanges is true,
+        otherwise leaves them waiting and keeps playing the current source. */
+    const Source* beginBlock (bool applyChanges = true) noexcept;
 
     /** Audio thread: moves the playhead to the loop start. */
     void restart() noexcept;

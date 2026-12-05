@@ -19,6 +19,8 @@ public:
     static constexpr double gainRampSeconds = 1.0;
     static constexpr double minimumMixSeconds = 1.5;
     static constexpr double readyFadeSeconds = 0.15;
+    /** A seek or new source heard while playing fades out over this long, then changes and fades back in over readyFadeSeconds. */
+    static constexpr double swapFadeSeconds = 0.01;
     static constexpr float maximumGainDb = 24.0f;
     /** A matched reference is never turned up so far that its loop's peaks pass this level (as Lucky Compressor's Compare). */
     static constexpr float peakCeilingDb = -1.0f;
@@ -121,6 +123,9 @@ private:
     std::array<juce::SmoothedValue<float>, numSlots> gainsDb;
     std::array<juce::SmoothedValue<float>, numSlots> readiness;
     std::array<juce::uint64, numSlots> lastSerials {};
+    std::array<float, numSlots> swapGains {};
+    std::array<bool, numSlots> swapping {};
+    float swapStep = 0.0f;
     std::atomic<float> mixFast { -std::numeric_limits<float>::infinity() };
     std::array<std::atomic<float>, numSlots> appliedGainsDb;
     bool wasMatching = true;

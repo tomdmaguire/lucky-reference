@@ -29,6 +29,10 @@ public:
         collectGarbage();
     }
 
+    /** True while a published object waits to be acquired. Only tells that one is waiting: never read through it,
+        since the message thread may replace and delete it at any time. */
+    bool hasPending() const noexcept { return pending.load() != nullptr; }
+
     /** Audio thread: the newest published object, or nullptr if none has been published. */
     const T* acquire() noexcept
     {
