@@ -259,6 +259,14 @@ public:
             expect (looped.engine.getMixLoudness() < -20.5f, "loudness " + juce::String (looped.engine.getMixLoudness()));
         }
 
+        const auto sineStep = [] (float dbfs) { return juce::Decibels::decibelsToGain (dbfs) * juce::MathConstants<float>::twoPi * 1000.0f / static_cast<float> (rate); };
+        const auto silence = [] (double seconds)
+        {
+            juce::AudioBuffer<float> buffer (2, static_cast<int> (seconds * rate));
+            buffer.clear();
+            return buffer;
+        };
+
         beginTest ("A matched reference never peaks above -1 dBFS");
         {
             auto peaky = test::sine (-30.0f, 10.0, rate);
@@ -273,6 +281,40 @@ public:
             const auto skip = static_cast<int> (0.1 * rate);
             const auto peak = output.getMagnitude (skip, output.getNumSamples() - skip);
             expectLessThan (juce::Decibels::gainToDecibels (peak), ReferenceEngine::peakCeilingDb + 0.05f);
+        }
+
+        beginTest ("Loading a new reference while listening doesn't click");
+        {
+            Harness harness;
+            harness.engine.setSlot (0, track (test::sine (-6.0f, 10.0, rate)), {});
+            harness.controls = { true, 0, false };
+            const auto before = harness.run (silence (1.0013));
+            harness.engine.setSlot (0, track (test::sine (-6.0f, 10.0, rate, 2, 700.0)), {});
+            const auto output = test::concatenate (before, harness.run (silence (0.5)));
+            expect (largestStep (output) < sineStep (-6.0f) * 1.5f, "step " + juce::String (largestStep (output)));
+        }
+
+        beginTest ("Seeking while listening doesn't click");
+        {
+            Harness harness;
+            harness.engine.setSlot (0, track (test::sine (-6.0f, 10.0, rate)), {});
+            harness.controls = { true, 0, false };
+            const auto before = harness.run (silence (1.0));
+            harness.engine.seek (0, 3.00013);
+            const auto output = test::concatenate (before, harness.run (silence (0.5)));
+            expect (largestStep (output) < sineStep (-6.0f) * 1.5f, "step " + juce::String (largestStep (output)));
+        }
+
+        beginTest ("Starting the transport fades the reference in");
+        {
+            Harness harness;
+            harness.engine.setSlot (0, track (test::sine (-6.0f, 10.0, rate)), { 1.00013, 5.0 });
+            harness.controls = { true, 0, false };
+            harness.transport.isPlaying = false;
+            const auto before = harness.run (silence (0.5));
+            harness.transport.isPlaying = true;
+            const auto output = test::concatenate (before, harness.run (silence (0.5)));
+            expect (largestStep (output) < sineStep (-6.0f) * 1.5f, "step " + juce::String (largestStep (output)));
         }
     }
 };

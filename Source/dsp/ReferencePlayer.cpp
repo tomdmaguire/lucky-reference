@@ -17,8 +17,14 @@ void ReferencePlayer::setSource (ReferenceTrackPtr track, const LoopRegion& loop
     sources.publish (std::move (next));
 }
 
-const ReferencePlayer::Source* ReferencePlayer::beginBlock() noexcept
+const ReferencePlayer::Source* ReferencePlayer::beginBlock (bool applyChanges) noexcept
 {
+    if (! applyChanges)
+    {
+        position.store (playhead, std::memory_order_relaxed);
+        return source;
+    }
+
     const auto* previous = source;
     source = sources.acquire();
 
