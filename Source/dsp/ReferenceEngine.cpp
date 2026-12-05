@@ -39,6 +39,8 @@ void ReferenceEngine::prepare (double rate, int maximumBlockSize)
     mixFast.store (silentLufs);
     for (auto& loudness : referenceLoudness)
         loudness.store (silentLufs);
+    for (auto& headroom : matchHeadroomsDb)
+        headroom.store (std::numeric_limits<float>::infinity());
 
     silentMixSamples = 0;
     mixSilent.store (false);
@@ -114,13 +116,15 @@ void ReferenceEngine::updateMatching (const Controls& controls, const std::array
     {
         const auto loudness = sources[slot] != nullptr ? sources[slot]->loudness : silentLufs;
         referenceLoudness[slot].store (loudness);
+        const auto headroom = sources[slot] != nullptr ? peakCeilingDb - sources[slot]->peakDb : std::numeric_limits<float>::infinity();
+        matchHeadroomsDb[slot].store (headroom);
 
         const auto mix = std::isfinite (mixLoudness.load()) ? mixLoudness.load() : fallbackMixLufs;
         auto target = gainsDb[slot].getTargetValue();
         if (! controls.match)
             target = 0.0f;
         else if (std::isfinite (loudness))
-            target = juce::jlimit (-maximumGainDb, maximumGainDb, mix - loudness);
+            target = std::min (juce::jlimit (-maximumGainDb, maximumGainDb, mix - loudness), headroom);
 
         const auto serial = sources[slot] != nullptr ? sources[slot]->serial : 0;
         const auto sourceChanged = serial != lastSerials[slot];

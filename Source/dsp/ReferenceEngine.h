@@ -20,6 +20,8 @@ public:
     static constexpr double minimumMixSeconds = 1.5;
     static constexpr double readyFadeSeconds = 0.15;
     static constexpr float maximumGainDb = 24.0f;
+    /** A matched reference is never turned up so far that its loop's peaks pass this level (as Lucky Compressor's Compare). */
+    static constexpr float peakCeilingDb = -1.0f;
     /** Mix loudness a matched reference is played at until the mix has been measured, so it is audible but never at a master's full level. */
     static constexpr float fallbackMixLufs = -18.0f;
     /** Below this K-weighted level the mix counts as silent (BS.1770's absolute gate). */
@@ -64,6 +66,9 @@ public:
 
     /** Loudness in LUFS of a slot's loop, or -infinity when the slot is empty or silent. */
     float getReferenceLoudness (int slot) const noexcept { return referenceLoudness[static_cast<size_t> (slot)].load(); }
+
+    /** The most a slot's reference can be turned up in dB before its peaks pass peakCeilingDb (+infinity when empty or silent). */
+    float getMatchHeadroomDb (int slot) const noexcept { return matchHeadroomsDb[static_cast<size_t> (slot)].load(); }
 
     /** K-weighted level in LUFS of the mix's latest 25 ms while the transport plays, or -infinity. */
     float getMixFast() const noexcept { return mixFast.load(); }
@@ -110,6 +115,7 @@ private:
     double lastMeasuredSeconds = 0.0;
     std::atomic<float> mixLoudness { -std::numeric_limits<float>::infinity() };
     std::array<std::atomic<float>, numSlots> referenceLoudness;
+    std::array<std::atomic<float>, numSlots> matchHeadroomsDb;
     Fader mixFader;
     std::array<Fader, numSlots> referenceFaders;
     std::array<juce::SmoothedValue<float>, numSlots> gainsDb;

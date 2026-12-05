@@ -37,6 +37,9 @@ public:
     /** Gated integrated loudness in LUFS of the given loop, or -infinity when it is silent. */
     float getLoudness (const LoopRegion& loop) const;
 
+    /** Sample peak in dBFS of the given loop over both channels, or -infinity when it is silent. */
+    float getPeakDb (const LoopRegion& loop) const;
+
     /** K-weighted level in LUFS of the LoudnessMeter::fastSliceSeconds before a sample position, or -infinity when silent. */
     float getFastLoudness (juce::int64 position) const;
 
