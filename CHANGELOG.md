@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.1
+
+- A reference matched up to a louder mix no longer peaks above −1 dBFS: if a full match would push it higher, it plays a little under the match and the readout says by how much.
+- Loading a reference, changing its loop or jumping to another point while you listen fades out and back in instead of clicking, and starting playback fades the reference in.
+
 ## v1.1.0
 
 - Closing the plug-in window no longer switches back to your mix. Leave the reference on and use your DAW's device on/off to flip between your mix and the reference without opening the window.
