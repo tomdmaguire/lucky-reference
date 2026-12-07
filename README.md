@@ -20,6 +20,7 @@ A zip for installing by hand is also on the [releases page](https://github.com/t
 
 ## Features
 
+- **Hover help**: point at any control and the bar along the bottom says what it does, as in Lucky Compressor. Hide it from the ••• menu.
 - **Three reference slots**: drop a WAV, AIFF, FLAC, MP3 or M4A file onto a slot, click it to browse, or load one from the library. Hover a slot and click × (or press Delete) to remove its reference.
 - **A loop for each reference**: a new reference loops its loudest 16 seconds. Drag across the waveform to choose another section, drag a loop edge to adjust it, double-click to play the whole track.
 - **One A/B switch** in the middle, with a short crossfade. Press ← for your mix, → for the reference and 1/2/3 to choose a slot. It's also the first plugin parameter, so in Ableton you can add it to the device panel (Configure) and MIDI- or key-map it.
