@@ -47,3 +47,7 @@ Carried over from Lucky Reverb where they apply.
 ## Regenerate screenshots with the script, never by guessing modes
 - **Mistake:** during the rename I re-rendered `reference.png` with the static `reference` snapshot mode, so the hero lost the radar ripples it had been rendered with (`playing` mode) on purpose.
 - **Rule:** regenerate docs screenshots only with `tools/render-screenshots.sh`; settle times matter (0.3 s leaves busy rings across the readout, 1.3 s gives the clean ones). Before replacing any screenshot, look at the old one and match what it shows (state, animation, selection); if a new screenshot is needed, add its mode to the script.
+
+## When a feature's meaning changes, grep every user-facing string
+- **Mistake:** dropping punch from CLOSEST updated the spec, README and site, but three strings in `LibraryPanel.cpp` (tooltip, header line, empty-state text) still said "tonal balance and punch".
+- **Rule:** grep the old wording across `Source/`, `docs/`, `README.md` and the installer screens before committing, not only the docs.
