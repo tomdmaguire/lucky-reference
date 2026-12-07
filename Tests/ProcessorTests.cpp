@@ -1,3 +1,4 @@
+#include "PluginEditor.h"
 #include "PluginProcessor.h"
 #include "TestSignals.h"
 #include <CoreFoundation/CoreFoundation.h>
@@ -123,6 +124,37 @@ public:
 
             setParameter (*processor, LuckyReferenceProcessor::referenceId, 0.0f);
             expect (! referenceOn(), "the switch still works from the host with the window closed");
+        }
+
+        beginTest ("Hover help shows in the info bar, which adds its height to the window");
+        {
+            auto processor = makeProcessor();
+            std::unique_ptr<juce::AudioProcessorEditor> editor (processor->createEditorAndMakeActive());
+            auto& view = dynamic_cast<LuckyReferenceEditor&> (*editor).getView();
+            const auto wasShown = view.getInfoBar().isVisible();
+            const auto aspect = [&] { return static_cast<float> (editor->getHeight()) / static_cast<float> (editor->getWidth()); };
+
+            view.setInfoBarShown (true);
+            expectEquals (view.getBaseHeight(), LuckyReferenceView::baseHeight + lucky::InfoBar::height);
+            expectWithinAbsoluteError (aspect(), 628.0f / 900.0f, 0.01f);
+            view.setInfoBarShown (false);
+            expectEquals (view.getBaseHeight(), LuckyReferenceView::baseHeight);
+            expectWithinAbsoluteError (aspect(), 600.0f / 900.0f, 0.01f);
+            view.setInfoBarShown (wasShown);
+
+            std::function<int (juce::Component&)> floatingTips = [&] (juce::Component& c)
+            {
+                auto count = dynamic_cast<juce::TooltipWindow*> (&c) != nullptr ? 1 : 0;
+                for (auto* child : c.getChildren())
+                    count += floatingTips (*child);
+                return count;
+            };
+            expectEquals (floatingTips (*editor), 0, "no floating tooltips");
+
+            for (auto* child : view.getChildren())
+                if (auto* row = dynamic_cast<lucky::SlotRow*> (child))
+                    expect (row->tooltipAt ({ 10.0f, 10.0f }).startsWith ("Ref "), "an empty slot explains how to load it");
+            processor->editorBeingDeleted (editor.get());
         }
 
         beginTest ("Offline exports always contain the mix");

@@ -6,7 +6,8 @@ namespace lucky
 {
 
 /** The A/B switch: a pill with MIX on the left and the selected reference on the right, and a knob that slides between them. */
-class SourceSwitch final : public juce::Component
+class SourceSwitch final : public juce::Component,
+                           public juce::SettableTooltipClient
 {
 public:
     SourceSwitch();

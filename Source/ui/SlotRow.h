@@ -10,6 +10,7 @@ namespace lucky
 
 /** One reference slot: its waveform with the loop and playhead, a drop target for files, and loop editing by dragging. */
 class SlotRow final : public juce::Component,
+                      public juce::SettableTooltipClient,
                       public juce::FileDragAndDropTarget,
                       private juce::ChangeListener
 {
@@ -36,6 +37,9 @@ public:
     void fileDragEnter (const juce::StringArray&, int, int) override;
     void fileDragExit (const juce::StringArray&) override;
     void filesDropped (const juce::StringArray& files, int, int) override;
+
+    /** Hover help for what's under the pointer: the empty slot, the remove or add button, a loop edge or the waveform. */
+    juce::String tooltipAt (juce::Point<float> position) const;
 
     /** Opens a file browser for the slot. */
     void browse();

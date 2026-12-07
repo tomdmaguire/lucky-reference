@@ -238,7 +238,21 @@ void SlotRow::mouseMove (const juce::MouseEvent& event)
         repaint();
     }
     const auto overEdge = ! overAdd && ! overRemove && loaded && edgeAt (event.position.x) != Drag::none;
-    setMouseCursor (overEdge ? juce::MouseCursor::LeftRightResizeCursor : juce::MouseCursor::PointingHandCursor);
+    setMouseCursor (overEdge ? juce::MouseCursor::LeftRightResizeCursor : juce::MouseCursor::PointingHandCursor);    setTooltip (tooltipAt (event.position));
+}
+
+juce::String SlotRow::tooltipAt (juce::Point<float> position) const
+{
+    const auto name = "Ref " + juce::String (slot + 1) + ": ";
+    if (processor.getTrack (slot) == nullptr)
+        return name + "click to choose a file, or drop one here. Right-click for more.";
+    if (removeButtonArea.expanded (3.0f).contains (position))
+        return "Remove: empty this slot. The file stays where it is.";
+    if (addButtonArea.contains (position))
+        return "Add to library: copy this file into your library, so it's one search away next time.";
+    if (edgeAt (position.x) != Drag::none)
+        return name + "drag to move this end of the loop.";
+    return name + "click to select it. Drag across the waveform to choose the section to loop; double-click to clear the loop.";
 }
 
 void SlotRow::mouseEnter (const juce::MouseEvent& event)
