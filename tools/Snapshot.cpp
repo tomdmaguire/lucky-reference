@@ -181,9 +181,42 @@ void playFor (LuckyReferenceProcessor& processor, PlayingHead& head, const juce:
     }
 }
 
+/** The first component under parent, searching depth first, that matches. */
+juce::Component* findComponent (juce::Component& parent, const std::function<bool (juce::Component&)>& matches)
+{
+    for (auto* child : parent.getChildren())
+    {
+        if (matches (*child))
+            return child;
+        if (auto* found = findComponent (*child, matches))
+            return found;
+    }
+    return nullptr;
+}
+
+/** The hover help a promo shot shows in the info bar, for the control it features: the switch while a reference plays,
+    CLOSEST in the ranked library, the second slot's waveform with references loaded. */
+juce::String featuredHelp (LuckyReferenceView& view, const juce::String& mode)
+{
+    if (mode == "playing" || mode == "reference")
+        if (auto* found = findComponent (view, [] (juce::Component& c) { return dynamic_cast<lucky::SourceSwitch*> (&c) != nullptr; }))
+            return dynamic_cast<lucky::SourceSwitch&> (*found).getTooltip();
+    if (mode == "closest")
+        if (auto* found = findComponent (view, [] (juce::Component& c) { auto* b = dynamic_cast<juce::TextButton*> (&c); return b != nullptr && b->getButtonText() == "CLOSEST"; }))
+            return dynamic_cast<juce::TextButton&> (*found).getTooltip();
+    if (mode == "loaded")
+    {
+        auto index = 0;
+        if (auto* found = findComponent (view, [&] (juce::Component& c) { return dynamic_cast<lucky::SlotRow*> (&c) != nullptr && index++ == 1; }))
+            return dynamic_cast<lucky::SlotRow&> (*found).tooltipAt (found->getLocalBounds().getCentre().toFloat());
+    }
+    return {};
+}
+
 /** Renders the editor to a PNG. Modes: "empty", "loaded", "reference", "measuring", "silent" (a silent mix playing), "nomatch", "radar" (flips sources to
     leave ripples), "playing" (flips to reference 2 while music plays; settleSeconds sets how long after the flip to capture),
-    "library" (the library panel over the slots), "library-empty" (the panel with nothing in the library), "closest" (the panel ranked against a played mix), "closest-waiting" (the panel before enough of the mix has played), "closest-update" (offering UPDATE after the mix changed), "library-replace" (asking before replacing a loaded reference) and "outside" (references from outside the library, offering ADD TO LIBRARY). */
+    "library" (the library panel over the slots), "library-empty" (the panel with nothing in the library), "closest" (the panel ranked against a played mix), "closest-waiting" (the panel before enough of the mix has played), "closest-update" (offering UPDATE after the mix changed), "library-replace" (asking before replacing a loaded reference) and "outside" (references from outside the library, offering ADD TO LIBRARY). The info bar shows, with the featured
+    control's hover help in "playing", "reference", "closest" and "loaded". */
 int snapshot (const juce::File& output, const juce::String& mode, double settleSeconds)
 {
     std::unique_ptr<LuckyReferenceProcessor> processor (dynamic_cast<LuckyReferenceProcessor*> (createPluginFilter()));
@@ -269,6 +302,10 @@ int snapshot (const juce::File& output, const juce::String& mode, double settleS
     }
 
     std::unique_ptr<juce::AudioProcessorEditor> editor (processor->createEditorAndMakeActive());
+    auto& view = dynamic_cast<LuckyReferenceEditor&> (*editor).getView();
+    const auto infoBarWasHidden = ! view.getInfoBar().isVisible();
+    if (infoBarWasHidden)
+        view.setInfoBarShown (true);
     pumpMessages (1.0);
 
     if (mode == "radar")
@@ -319,10 +356,14 @@ int snapshot (const juce::File& output, const juce::String& mode, double settleS
         setParameter (*processor, LuckyReferenceProcessor::referenceId, 1.0f);
         playFor (*processor, head, mix, settleSeconds);
     }
+    if (const auto help = featuredHelp (view, mode); help.isNotEmpty())
+        view.getInfoBar().showText (help);
     const auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 2.0f);
     output.deleteFile();
     juce::FileOutputStream stream (output);
     juce::PNGImageFormat().writeImageToStream (image, stream);
+    if (infoBarWasHidden)
+        view.setInfoBarShown (false);
     processor->editorBeingDeleted (editor.get());
     std::cout << "wrote " << output.getFullPathName() << "\n";
     return 0;
