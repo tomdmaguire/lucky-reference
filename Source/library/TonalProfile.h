@@ -19,13 +19,16 @@ struct TonalProfile
     /** Band level in dB relative to the average band, so overall loudness has no effect. */
     std::array<float, numBands> bandsDb {};
 
-    /** Median peak-to-RMS ratio of one-second windows, in dB: lower means denser, more limited material. */
+    /** Median peak-to-RMS ratio of one-second windows, in dB: lower means denser, more limited material. Not part of
+        distance(): references are mastered and a mix usually isn't, so punch would rank them by how hard they were
+        limited rather than by how they sound. */
     float punchDb = 0.0f;
 
     /** Centre frequency of a band in Hz. */
     static double bandCentreHz (int band);
 
-    /** How far apart two profiles sound, in dB: 0 for identical, a few dB for different productions. */
+    /** How far apart two tonal balances are: the RMS difference across the bands, in dB. 0 for identical, a few dB
+        for different productions. */
     static float distance (const TonalProfile& a, const TonalProfile& b);
 
     /** A 0-1 score for display, 1 for identical profiles, falling smoothly with distance. */

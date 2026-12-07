@@ -74,8 +74,7 @@ float TonalProfile::distance (const TonalProfile& a, const TonalProfile& b)
         const auto difference = a.bandsDb[static_cast<size_t> (i)] - b.bandsDb[static_cast<size_t> (i)];
         squares += difference * difference;
     }
-    const auto punch = a.punchDb - b.punchDb;
-    return std::sqrt (squares / static_cast<float> (numBands) + punch * punch);
+    return std::sqrt (squares / static_cast<float> (numBands));
 }
 
 float TonalProfile::match (const TonalProfile& a, const TonalProfile& b)
