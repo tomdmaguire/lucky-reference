@@ -76,7 +76,7 @@ LibraryPanel::LibraryPanel (ReferenceLibrary& referenceLibrary) : library (refer
 
     clearSearchButton.setButtonText (juce::String::fromUTF8 ("\xc3\x97"));
     clearSearchButton.getProperties().set ("round", true);
-    clearSearchButton.setTooltip ("Clear search");
+    clearSearchButton.setTooltip ("Clear: empty the search box.");
     clearSearchButton.setWantsKeyboardFocus (false);
     clearSearchButton.onClick = [this] { searchBox.clear(); refresh(); searchBox.grabKeyboardFocus(); };
     addChildComponent (clearSearchButton);
@@ -86,9 +86,10 @@ LibraryPanel::LibraryPanel (ReferenceLibrary& referenceLibrary) : library (refer
         button->getProperties().set ("outline", true);
         button->setWantsKeyboardFocus (false);
     }
-    addButton.setTooltip ("Copy audio files into your library");
+    addButton.setTooltip ("Add files: copy audio files into your library.");
     addButton.onClick = [this] { browseForFiles(); };
     addAndMakeVisible (addButton);
+    finderButton.setTooltip ("Show in Finder: open your library folder.");
     finderButton.onClick = [this] { library.getRoot().revealToUser(); };
     addChildComponent (finderButton);
 
@@ -99,15 +100,15 @@ LibraryPanel::LibraryPanel (ReferenceLibrary& referenceLibrary) : library (refer
         button->setColour (juce::Slider::rotarySliderFillColourId, theme::mixColour);
         addAndMakeVisible (*button);
     }
-    nameOrderButton.setTooltip ("Sort by name");
-    closestOrderButton.setTooltip ("Closest to your mix first, by tonal balance");
+    nameOrderButton.setTooltip ("A-Z: sort your library by name.");
+    closestOrderButton.setTooltip ("Closest: rank your library by how close each track's tonal balance is to your mix, after 20 seconds of playing.");
     nameOrderButton.onClick = [this] { setClosest (false); };
     closestOrderButton.onClick = [this] { setClosest (true); };
     nameOrderButton.setToggleState (true, juce::dontSendNotification);
 
     updateButton.getProperties().set ("outline", true);
     updateButton.setWantsKeyboardFocus (false);
-    updateButton.setTooltip ("Re-rank the list against your mix as it is now");
+    updateButton.setTooltip ("Update: re-rank the list against your mix as it is now.");
     updateButton.onClick = [this]
     {
         rank();
@@ -568,6 +569,9 @@ void LibraryPanel::mouseMove (const juce::MouseEvent& event)
 
     if (row != hoverRow || slot != hoverSlot)
     {
+        list.setTooltip (row < 0 ? juce::String()
+                         : slot >= 0 ? "Ref " + juce::String (slot + 1) + ": load this track into reference " + juce::String (slot + 1) + "."
+                                     : juce::String ("Track: double-click to load it into the first empty reference, or use 1, 2 or 3."));
         hoverRow = row;
         hoverSlot = slot;
         list.repaint();
@@ -579,6 +583,7 @@ void LibraryPanel::mouseExit (const juce::MouseEvent& event)
     if (! list.getScreenBounds().contains (event.getScreenPosition()) && (hoverRow >= 0 || hoverSlot >= 0))
     {
         hoverRow = hoverSlot = -1;
+        list.setTooltip ({});
         list.repaint();
     }
 }

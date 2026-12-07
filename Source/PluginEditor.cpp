@@ -11,6 +11,7 @@ constexpr int rowHeight = 100;
 constexpr int hintHeight = 28;
 constexpr int rowGap = 12;
 constexpr int sideColumnWidth = 300;
+const juce::String showInfoBarKey { "showInfoBar" };
 const juce::String minusSign = juce::String (juce::CharPointer_UTF8 ("\xe2\x88\x92"));
 const juce::String middleDot = juce::String (juce::CharPointer_UTF8 ("\xc2\xb7"));
 
@@ -69,15 +70,15 @@ LuckyReferenceView::LuckyReferenceView (LuckyReferenceProcessor& processor)
         tab->setColour (juce::Slider::rotarySliderFillColourId, lucky::theme::mixColour);
         addAndMakeVisible (*tab);
     }
-    refsTab.setTooltip ("Your three references");
-    libraryTab.setTooltip ("Choose references from your library");
+    refsTab.setTooltip ("REFS: your three references, the switch and the loudness readout.");
+    libraryTab.setTooltip ("LIBRARY: search your reference tracks and load one into a slot, or find the closest to your mix.");
     refsTab.onClick = [this] { closeLibrary(); };
     libraryTab.onClick = [this] { openLibrary(); };
     refsTab.setToggleState (true, juce::dontSendNotification);
 
     logoButton.setWantsKeyboardFocus (false);
     logoButton.setMouseCursor (juce::MouseCursor::PointingHandCursor);
-    logoButton.setTooltip ("Back to your references");
+    logoButton.setTooltip ("Lucky Reference: back to your three references.");
     logoButton.onClick = [this] { closeLibrary(); };
     addAndMakeVisible (logoButton);
 
@@ -96,9 +97,10 @@ LuckyReferenceView::LuckyReferenceView (LuckyReferenceProcessor& processor)
         grabKeyboardFocus();
         referenceAttachment.setValueAsCompleteGesture (on ? 1.0f : 0.0f);
     };
+    sourceSwitch.setTooltip ("Mix / Ref: flip between your mix and the selected reference. Use your DAW's device on/off to flip with the window closed.");
     addAndMakeVisible (sourceSwitch);
 
-    matchSwitch.setTooltip ("Turns the reference to your mix's loudness, for a fair comparison.");
+    matchSwitch.setTooltip ("Level match: plays the reference at your mix's loudness, so you compare the sound, not the volume. Turn it off to hear the real gap.");
     matchSwitch.onToggle = [this] (bool on)
     {
         grabKeyboardFocus();
@@ -107,8 +109,12 @@ LuckyReferenceView::LuckyReferenceView (LuckyReferenceProcessor& processor)
     addAndMakeVisible (matchSwitch);
 
     lucky::setUpMenuButton (menuButton, 16);
+    menuButton.setTooltip ("Menu: window size, the info bar and your library folders.");
     menuButton.onClick = [this] { showMenu(); };
     addAndMakeVisible (menuButton);
+
+    addChildComponent (infoBar);
+    infoBar.setVisible (settings->getBool (showInfoBarKey, true));
 
     referenceAttachment.sendInitialUpdate();
     slotAttachment.sendInitialUpdate();
@@ -248,7 +254,7 @@ void LuckyReferenceView::timerCallback()
     for (auto& row : rows)
         row->repaint();
     repaint (getLocalBounds().removeFromTop (topBarHeight));
-    repaint (getLocalBounds().withTop (stageTop()));
+    repaint (contentBounds().withTop (stageTop()));
 }
 
 void LuckyReferenceView::paint (juce::Graphics& g)
@@ -270,7 +276,7 @@ void LuckyReferenceView::paint (juce::Graphics& g)
     for (const auto x : { logoWidth, getWidth() - iconWidth - tabWidth * 2 - 1, getWidth() - iconWidth })
         g.fillRect (x, 0, 1, topBarHeight);
 
-    const auto stage = getLocalBounds().withTop (stageTop());
+    const auto stage = contentBounds().withTop (stageTop());
     g.setColour (theme::strip);
     g.fillRect (stage);
     g.setColour (theme::outline);
@@ -396,6 +402,8 @@ void LuckyReferenceView::paintReadout (juce::Graphics& g, juce::Rectangle<float>
 void LuckyReferenceView::resized()
 {
     auto bounds = getLocalBounds();
+    if (infoBar.isVisible())
+        infoBar.setBounds (bounds.removeFromBottom (lucky::InfoBar::height));
     auto topBar = bounds.removeFromTop (topBarHeight);
     logoButton.setBounds (topBar.removeFromLeft (logoWidth));
     menuButton.setBounds (topBar.removeFromRight (iconWidth));
@@ -410,12 +418,12 @@ void LuckyReferenceView::resized()
         area.removeFromTop (rowGap);
     }
 
-    auto stage = getLocalBounds().withTop (stageTop()).reduced (gutter, 0).withTrimmedBottom (hintHeight);
+    auto stage = contentBounds().withTop (stageTop()).reduced (gutter, 0).withTrimmedBottom (hintHeight);
     readout.setBounds (stage.removeFromLeft (sideColumnWidth));
     const auto matchColumn = stage.removeFromRight (sideColumnWidth).removeFromRight (160);
     matchSwitch.setBounds (matchColumn.withSizeKeepingCentre (matchSwitch.getIdealWidth(), 28));
     sourceSwitch.setBounds (stage.withSizeKeepingCentre (220, 52));
-    radar.setBounds (getLocalBounds().withTop (stageTop() + 1));
+    radar.setBounds (contentBounds().withTop (stageTop() + 1));
 }
 
 void LuckyReferenceView::showMenu()
@@ -424,6 +432,7 @@ void LuckyReferenceView::showMenu()
     menu.addSectionHeader (juce::String ("Lucky Reference v") + JucePlugin_VersionString);
     if (addWindowSizeMenu)
         addWindowSizeMenu (menu);
+    menu.addItem ("Show info bar", true, infoBar.isVisible(), [this] { setInfoBarShown (! infoBar.isVisible()); });
 
     menu.addSeparator();
     menu.addItem ("Put it last on your master, after any limiter", false, false, [] {});
@@ -455,6 +464,21 @@ void LuckyReferenceView::showMenu()
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&menuButton));
 }
 
+juce::Rectangle<int> LuckyReferenceView::contentBounds() const
+{
+    return getLocalBounds().withHeight (baseHeight);
+}
+
+void LuckyReferenceView::setInfoBarShown (bool shown)
+{
+    settings->setBool (showInfoBarKey, shown);
+    infoBar.setVisible (shown);
+    if (onBaseHeightChanged)
+        onBaseHeightChanged (getBaseHeight());
+    resized();
+    repaint();
+}
+
 void LuckyReferenceView::chooseLibraryFolder()
 {
     folderChooser = std::make_unique<juce::FileChooser> ("Add a folder to your library", juce::File::getSpecialLocation (juce::File::userMusicDirectory));
@@ -470,5 +494,7 @@ LuckyReferenceEditor::LuckyReferenceEditor (LuckyReferenceProcessor& processorTo
     : ScaledEditor (processorToEdit, LuckyReferenceView::baseWidth, LuckyReferenceView::baseHeight), view (processorToEdit)
 {
     view.addWindowSizeMenu = [this] (juce::PopupMenu& menu) { ScaledEditor::addWindowSizeMenu (menu); };
+    view.onBaseHeightChanged = [this] (int height) { setBaseHeight (height); };
+    setBaseHeight (view.getBaseHeight());
     setView (view);
 }
