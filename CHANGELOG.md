@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.2
+
+- CLOSEST now ranks references by tonal balance alone. It used to weigh how limited each reference was as heavily as its whole tonal curve, so against an unmastered mix it put the least-limited masters first rather than the ones that sound most like your mix.
+
 ## v1.1.1
 
 - A reference matched up to a louder mix no longer peaks above −1 dBFS: if a full match would push it higher, it plays a little under the match and the readout says by how much.
