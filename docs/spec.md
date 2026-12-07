@@ -134,14 +134,17 @@ Saved with the project: file paths, the loop for each slot, and the `reference`,
 │ Mix −11.2 · Ref −7.8 LUFS ( (MIX|REF) )  (●) LEVEL MATCH  │
 │ Your mix is 3.4 dB quieter '-~~~~~~~~~-'                  │
 │              [←][→] SWITCH   [1][2][3] REFERENCE         │
+├──────────────────────────────────────────────────────────┤
+│ Level match  Plays the reference at your mix's loudness… │
 └──────────────────────────────────────────────────────────┘
 ```
 
-- Structure copied from Lucky Reverb: a fixed 900×600 view scaled to the window (75–200%, fixed aspect ratio), a **Window size** menu (100/125/150/175%) and a remembered scale; the top bar has separators, the REFS and LIBRARY tabs and the three-dot menu (window size, library folders, placement hints, remove all references). The logo returns to REFS.
+- Structure copied from Lucky Reverb: a fixed 900×600 view (plus the info bar) scaled to the window (75–200%, fixed aspect ratio), a **Window size** menu (100/125/150/175%) and a remembered scale; the top bar has separators, the REFS and LIBRARY tabs and the three-dot menu (window size, show info bar, library folders, placement hints, remove all references). The logo returns to REFS.
 - Three outlined slot rows (100 px at 100% scale): waveform with coloured loop region, a playhead on the selected slot only (the others keep time silently), file name, a format badge, loop length.
 - The format badge makes a lossy reference obvious: "MP3 · 192 kbps" (bitrate from the file header) for MP3, AAC, Ogg and Opus, and lossy M4A; just "WAV", "AIFF", "FLAC" or lossless "M4A" (ALAC) otherwise. A lossy file has a softer top end, which is worth knowing before matching your mix to it.
 - The stage: readout on the left, the A/B switch in the centre with the radar ripples behind it, LEVEL MATCH on the right, and a shortcut hint underneath drawn as keycaps. The readout's two main lines, the switch and LEVEL MATCH share one centre line.
 - LEVEL MATCH only affects the reference, so its switch takes the selected reference's colour when on.
+- **Info bar:** hover help shows in lucky_ui's `InfoBar`, a 28 px bar under the stage, as in Lucky Compressor: empty until you point at something, then that control's help with its name in bold ("Level match: plays the reference at…"). There are no floating tooltips. Every control has help, including each part of a slot row (empty slot, waveform, loop edges, ×, ADD TO LIBRARY) and the library's rows and 1 2 3 buttons. It's on by default; "Show info bar" in the three-dot menu hides it (remembered for new windows), and the window grows or shrinks by its height at the same scale.
 - **Keyboard:** ← plays the mix, → plays the reference, 1/2/3 choose the slot, Delete removes the selected slot's reference. The shortcut hint hides while the library is shown. The window takes keyboard focus when shown and when clicked; buttons never take it. The host's own key mapping of the `reference` parameter also works.
 
 ### Visual delight
