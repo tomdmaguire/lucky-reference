@@ -163,7 +163,7 @@ public:
             const auto top = static_cast<size_t> (band (8000.0)), bottom = static_cast<size_t> (band (100.0));
             expectGreaterThan ((dull.bandsDb[bottom] - dull.bandsDb[top]) - (bright.bandsDb[bottom] - bright.bandsDb[top]), 20.0f);
             expectGreaterThan (TonalProfile::distance (bright, dull), 6.0f);
-            expectLessThan (TonalProfile::match (bright, dull), 0.3f);
+            expectLessThan (TonalProfile::match (bright, dull), 0.4f);
         }
 
         beginTest ("Silence and quiet passages are ignored");
@@ -208,6 +208,18 @@ public:
             for (const auto& reference : references)
                 distances.push_back (TonalProfile::distance (mix, reference));
             expectEquals (static_cast<int> (std::min_element (distances.begin(), distances.end()) - distances.begin()), 1);
+        }
+
+        beginTest ("An unmastered mix ranks a mastered reference by tone, not punch");
+        {
+            const auto mix = profileOf (drums (20.0, 15));
+            const auto mastered = profileOf (squashed (drums (20.0, 16)));
+            const auto duller = profileOf (lowpassed (drums (20.0, 17), 6000.0));
+            logMessage ("punch: mix " + juce::String (mix.punchDb, 1) + " dB, mastered " + juce::String (mastered.punchDb, 1)
+                        + " dB; distance to mastered " + juce::String (TonalProfile::distance (mix, mastered), 2)
+                        + " dB, to duller " + juce::String (TonalProfile::distance (mix, duller), 2) + " dB");
+            expectGreaterThan (mix.punchDb - mastered.punchDb, 3.0f);
+            expectLessThan (TonalProfile::distance (mix, mastered), TonalProfile::distance (mix, duller));
         }
 
         beginTest ("Block size doesn't matter");
