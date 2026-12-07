@@ -100,7 +100,7 @@ LibraryPanel::LibraryPanel (ReferenceLibrary& referenceLibrary) : library (refer
         addAndMakeVisible (*button);
     }
     nameOrderButton.setTooltip ("Sort by name");
-    closestOrderButton.setTooltip ("Closest to your mix first, by tonal balance and punch");
+    closestOrderButton.setTooltip ("Closest to your mix first, by tonal balance");
     nameOrderButton.onClick = [this] { setClosest (false); };
     closestOrderButton.onClick = [this] { setClosest (true); };
     nameOrderButton.setToggleState (true, juce::dontSendNotification);
@@ -224,7 +224,7 @@ juce::String LibraryPanel::hintText() const
     if (! sortClosest || ! rankedAgainst || totalEntries == 0)
         return {};
 
-    juce::String text = topMatchesChanged ? "Your top matches have changed" : "Closest to your mix by tonal balance and punch";
+    juce::String text = topMatchesChanged ? "Your top matches have changed" : "Closest to your mix by tonal balance";
     if (analysedEntries < totalEntries)
         text += juce::String::fromUTF8 ("  \xc2\xb7  ") + "analysing " + juce::String (analysedEntries) + " of " + juce::String (totalEntries);
     return text;
@@ -709,7 +709,7 @@ void LibraryPanel::paint (juce::Graphics& g)
         g.drawText ("Play your mix for " + juce::String (juce::roundToInt (mixSecondsNeeded)) + " seconds", message.removeFromTop (28), juce::Justification::centred);
         g.setColour (theme::textDim);
         g.setFont (theme::labelFont (13.0f));
-        g.drawFittedText ("Then your library is ranked by how close each track's tonal balance and punch are to your mix.",
+        g.drawFittedText ("Then your library is ranked by how close each track's tonal balance is to your mix.",
                           message.removeFromTop (44), juce::Justification::centred, 2);
         const auto bar = message.removeFromTop (20).toFloat().withSizeKeepingCentre (200.0f, 4.0f);
         g.setColour (theme::outline);
