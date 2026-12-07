@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.0
+
+- Hover help now shows in a bar along the bottom of the window, as in Lucky Compressor, instead of floating tooltips. Every control explains itself there, including each part of a reference slot and the library's rows. Hide the bar from the ••• menu.
+
 ## v1.1.2
 
 - CLOSEST now ranks references by tonal balance alone. It used to weigh how limited each reference was as heavily as its whole tonal curve, so against an unmastered mix it put the least-limited masters first rather than the ones that sound most like your mix.
